@@ -19,7 +19,8 @@
 <p align="center">
   <a href="src/JsonSlim/README.md">API guide</a> ·
   <a href="samples/JsonSlimConsumer/Program.cs">Sample</a> ·
-  <a href="#performance">Performance</a>
+  <a href="#performance">Performance</a> ·
+  <a href="#why-so-fast">Why so fast?</a>
 </p>
 
 JsonSlim generates a dedicated JSON reader for each C# type you pass to `Deserialize<T>`. Define just the fields you need. The reader validates and skips everything else, including nested objects and arrays.
@@ -81,6 +82,18 @@ On the four workloads below, JsonSlim delivered **2.68× to 5.29×** the through
 The product and request benchmarks allocate **0 B per batch** with JsonSlim. The event and plugin benchmarks include the cost of allocating strings and collections. With Native AOT on an AMD EPYC 7763, JsonSlim reached **6.13×** the throughput of source-generated System.Text.Json on the product benchmark.
 
 [Methodology and x64 results](benchmarks/PublicFixtures/README.md) · [Native AOT results](benchmarks/PublicFixtures/NativeAOT.md) · [Raw measurements](benchmarks/PublicFixtures/results.csv)
+
+## Why so fast?
+
+In the `ProductPrice` example, JsonSlim validates every review but converts only two values to .NET types.
+
+- **Specialized code.** The generator resolves constructors, setters, and field types at compile time. For `ProductPrice`, it emits direct calls to read an `int` and a `decimal`, then constructs the struct.
+- **UTF-8 name matching.** The reader compares unescaped property names directly against UTF-8 constants. For larger models, it narrows the candidates by length and by bytes that distinguish similar names.
+- **SIMD string scanning.** On supported hardware, the span reader scans 64 bytes at a time. A reusable bit mask marks quotes, backslashes, and control characters so nearby strings can share the same scan.
+- **Low-cost validation.** When skipping a subtree, the span reader tracks nesting with one bit per level, checks up to eight digits at a time, and validates strings without allocating them.
+- **Reuse across records.** If a large skipped object or array repeats within the same input, the span reader can reuse the earlier validation after an exact byte comparison and a nesting depth check.
+
+[Generated readers](src/JsonSlim.Generator/JsonSlimGenerator.Objects.cs) · [String scanner](src/JsonSlim/JsonSlimReader.Strings.cs) · [Skip logic](src/JsonSlim/JsonSlimReader.Skip.cs) · [JIT analysis](src/JsonSlim/README.md#generic-dispatch-verification)
 
 ---
 
