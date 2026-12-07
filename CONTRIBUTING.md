@@ -31,3 +31,7 @@ For allocation-sensitive changes, run `dotnet run -c Release --project benchmark
 For a bug, include the SDK version, the target C# type, the parser method and input format, and a small JSON example with the expected and observed results. For a suspected vulnerability, use the [private reporting instructions](SECURITY.md).
 
 Open a pull request against `main`. Explain what changes for callers and which checks you ran. If a performance claim motivates the change, include the workload, runtime, architecture, timings, and allocations. The [benchmark guide](benchmarks/PublicFixtures/README.md) gives the commands and fixtures for comparisons.
+
+## Update the reading guides
+
+Edit the Markdown in `docs/` and the library summary in `context7.json`. Run `python3 tools/build-guides.py` to refresh `llms.txt` and `llms-full.txt`. Include both generated files in the change. CI checks them with `--check`.

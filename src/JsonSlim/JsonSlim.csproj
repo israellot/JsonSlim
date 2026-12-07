@@ -8,8 +8,8 @@
     <IsAotCompatible>true</IsAotCompatible>
     <Version>0.1.0</Version>
     <Authors>IsraelLot</Authors>
-    <Description>JsonSlim is a C# source generator for selective JSON deserialization on .NET. Read fields from UTF-8 bytes, strings, or synchronous streams into typed models with Native AOT support.</Description>
-    <PackageTags>json;deserialization;source-generator;dotnet;csharp;utf8;native-aot</PackageTags>
+    <Description>Extract selected JSON fields in C# on .NET 10 with a source-generated reader for UTF-8, strings and synchronous streams. Supports Native AOT and zero managed allocations for suitable value-type projections after warmup.</Description>
+    <PackageTags>json;deserialization;json-deserialization;source-generator;dotnet;csharp;utf8;native-aot;simd;zero-allocation</PackageTags>
     <PackageProjectUrl>https://github.com/israellot/JsonSlim</PackageProjectUrl>
     <RepositoryUrl>https://github.com/israellot/JsonSlim</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

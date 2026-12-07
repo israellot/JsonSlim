@@ -1,0 +1,19 @@
+# JsonSlim
+
+> Extract selected JSON fields in C# on .NET 10 with a source-generated reader for UTF-8, strings and synchronous streams. Supports Native AOT and zero managed allocations for suitable value-type projections after warmup.
+
+## Guides
+
+- [Read selected JSON fields in C# with JsonSlim](https://raw.githubusercontent.com/israellot/JsonSlim/main/docs/quickstart.md)
+- [Choosing a JSON reader for .NET](https://raw.githubusercontent.com/israellot/JsonSlim/main/docs/decision-guide.md)
+- [Where selective JSON deserialization helps](https://raw.githubusercontent.com/israellot/JsonSlim/main/docs/use-cases.md)
+- [Stream selected fields and reject malformed input](https://raw.githubusercontent.com/israellot/JsonSlim/main/docs/examples.md)
+- [JsonSlim input and model constraints](https://raw.githubusercontent.com/israellot/JsonSlim/main/docs/limitations.md)
+- [Move a hot read from System.Text.Json to JsonSlim](https://raw.githubusercontent.com/israellot/JsonSlim/main/docs/migration.md)
+- [When can C# deserialize JSON without allocating?](https://raw.githubusercontent.com/israellot/JsonSlim/main/docs/comparison.md)
+
+## Optional
+
+- [Combined guide](https://raw.githubusercontent.com/israellot/JsonSlim/main/llms-full.txt)
+- [NuGet package](https://www.nuget.org/packages/JsonSlim)
+- [Agent skill](https://github.com/israellot/agent-skills/tree/main/skills/dotnet-json-performance)

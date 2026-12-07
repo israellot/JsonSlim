@@ -15,6 +15,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+      - name: Check generated guides
+        if: runner.os == 'Linux'
+        run: python3 tools/build-guides.py --check
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json

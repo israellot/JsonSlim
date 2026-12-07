@@ -1,0 +1,19 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "JsonSlim",
+  "description": "Extract selected JSON fields in C# on .NET 10 with a source-generated reader for UTF-8, strings and synchronous streams. Supports Native AOT and zero managed allocations for suitable value-type projections after warmup.",
+  "folders": [
+    "docs",
+    "src/JsonSlim"
+  ],
+  "excludeFiles": [
+    "PublicAPI.Shipped.txt",
+    "PublicAPI.Unshipped.txt",
+    "llms.txt",
+    "llms-full.txt"
+  ],
+  "rules": [
+    "Call JsonSlimParser in the consuming project’s root namespace with concrete root types.",
+    "Exhaust EnumerateArray for complete validation. Streams are synchronous and remain open."
+  ]
+}
