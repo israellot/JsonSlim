@@ -17,6 +17,8 @@ internal static class Requests
 }
 ```
 
+[Quickstart](https://github.com/israellot/JsonSlim/blob/main/docs/quickstart.md) · [When to use it](https://github.com/israellot/JsonSlim/blob/main/docs/decision-guide.md) · [Examples](https://github.com/israellot/JsonSlim/blob/main/docs/examples.md) · [Migration](https://github.com/israellot/JsonSlim/blob/main/docs/migration.md) · [Benchmark comparison](https://github.com/israellot/JsonSlim/blob/main/docs/comparison.md)
+
 ## Migrating from JsonSkim
 
 Replace the `JsonSkim` package reference with `JsonSlim` and rebuild projects that depend on the old assembly. In C#, change `using JsonSkim;` to `using JsonSlim;` and call `JsonSlimParser` in the same application namespace as before. Rename any `[JsonSkimSerializable]` and `[JsonSkimParserName]` attributes to `[JsonSlimSerializable]` and `[JsonSlimParserName]`. An explicitly configured parser name keeps its configured value. In analyzer configuration and suppressions, replace the `JSONSKIM` diagnostic prefix with `JSONSLIM` and keep the numeric suffix.

@@ -25,9 +25,19 @@
 
 JsonSlim generates a dedicated JSON reader for each C# type you pass to `Deserialize<T>`. Define just the fields you need. The reader validates and skips everything else, including nested objects and arrays.
 
+[Quickstart](docs/quickstart.md) · [When to use it](docs/decision-guide.md) · [Examples](docs/examples.md) · [Migration](docs/migration.md) · [Benchmark comparison](docs/comparison.md)
+
+## Install
+
+```sh
+dotnet add package JsonSlim
+```
+
 ## Read selected fields
 
 ```csharp
+using Orders; // Replace Orders with your project’s root namespace.
+
 var json = """
     {
       "Sku": 4512,
@@ -97,4 +107,4 @@ In the `ProductPrice` example, JsonSlim validates every review but converts only
 
 ---
 
-[Migration from JsonSkim](src/JsonSlim/README.md#migrating-from-jsonskim) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/israellot/JsonSlim/issues) · [MIT license](LICENSE)
+[Agent skill](https://github.com/israellot/agent-skills/tree/main/skills/dotnet-json-performance) · [Documentation index](llms.txt) · [Migration from JsonSkim](src/JsonSlim/README.md#migrating-from-jsonskim) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/israellot/JsonSlim/issues) · [MIT license](LICENSE)

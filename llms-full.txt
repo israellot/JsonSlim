@@ -1,0 +1,133 @@
+# JsonSlim
+
+> Extract selected JSON fields in C# on .NET 10 with a source-generated reader for UTF-8, strings and synchronous streams. Supports Native AOT and zero managed allocations for suitable value-type projections after warmup.
+
+# Read selected JSON fields in C# with JsonSlim
+
+Create a .NET 10 console app. The JsonSlim NuGet package includes the source generator.
+
+```sh
+dotnet new console -n Orders -f net10.0
+cd Orders
+dotnet add package JsonSlim --version 0.1.0
+```
+
+Replace Program.cs and run `dotnet run -c Release`. The output is `42`.
+
+```csharp
+using Orders;
+using System.Text.Json.Serialization;
+
+var bytes = """{"order_id":42,"items":[{"sku":17,"qty":2}]}"""u8;
+var order = JsonSlimParser.Deserialize<OrderKey>(bytes);
+Console.WriteLine(order.Id);
+
+public readonly record struct OrderKey(
+    [property: JsonPropertyName("order_id"), JsonRequired] int Id);
+```
+
+The generator sees the concrete call and emits an internal parser in your project's root namespace (`Orders` here). The mapping selects one required integer. The reader still checks the syntax of the entire items array. Omitting `order_id` throws `System.Text.Json.JsonException`.
+
+For an existing project, import its own root namespace. Add the package to the project containing the call. No serializer context or runtime registration is needed for this example.
+
+## Further reading
+
+[Use cases](https://github.com/israellot/JsonSlim/blob/main/docs/use-cases.md) · [Limitations](https://github.com/israellot/JsonSlim/blob/main/docs/limitations.md) · [More examples](https://github.com/israellot/JsonSlim/blob/main/docs/examples.md) · [Agent skill](https://github.com/israellot/agent-skills/tree/main/skills/dotnet-json-performance)
+
+# Choosing a JSON reader for .NET
+
+| Requirement | Starting point |
+| --- | --- |
+| Read a known subset of many similar documents on .NET 10 | Benchmark JsonSlim with a small concrete model. |
+| Read and write a full contract, use custom converters, or consume async streams | System.Text.Json provides those APIs and ships with .NET. |
+| Inspect unknown properties or edit arbitrary JSON | Use JsonDocument for inspection or JsonNode for edits. |
+| Control token traversal or stop at the first match | Use Utf8JsonReader and decide how to handle duplicates and unchecked input. |
+| Publish a Native AOT consumer | Both JsonSlim and source-generated System.Text.Json can work. Test the published executable on the deployment architecture. |
+
+Start with the smallest model your application needs in **both** readers. Keep the same input representation, validation requirements and result ownership. Measure latency and allocated bytes after warmup. Include startup separately for short-lived tools. If parsing is a small part of request time, a second dependency may buy little.
+
+# Where selective JSON deserialization helps
+
+## Extract routing fields from a large response
+
+For a webhook that dispatches on a numeric account ID and event kind, model only those values. Mirror the nesting of the input with small records. JsonSlim walks the other fields without building their object graphs. Keep the original bytes separately if a downstream handler needs the full payload.
+
+## Parse UTF-8 without managed allocations on a hot path
+
+Start with a caller-owned byte span and a readonly record struct containing numeric values. Keep the result strongly typed to avoid boxing. Measure the complete path, including any conversion from text, logging and collection building. Selecting a string or returning an array changes the allocation budget.
+
+## Process a large array one element at a time
+
+Use synchronous stream enumeration when a file contains one top-level array. Aggregate each result as it arrives. Calling ToList retains all the selected elements. For asynchronous network backpressure, consider System.Text.Json's DeserializeAsyncEnumerable.
+
+## Deploy a Native AOT worker
+
+Keep concrete parser calls visible at build time. Publish for the target runtime with `dotnet publish -c Release -r linux-x64 -p:PublishAot=true` on a suitable build host, substituting your RID. Exercise each root in the published binary, especially roots reached only through generic wrappers.
+
+# Stream selected fields and reject malformed input
+
+Run this as Program.cs in the Orders project from the [quickstart](https://github.com/israellot/JsonSlim/blob/main/docs/quickstart.md). It prints 12. Only the amounts survive each read.
+
+```csharp
+using Orders;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using var input = new MemoryStream("""[{"Amount":5,"tags":[]},{"Amount":7}]"""u8.ToArray());
+decimal total = 0;
+foreach (var row in JsonSlimParser.EnumerateArray<Payment>(input))
+    total += row.Amount;
+Console.WriteLine(total);
+
+try
+{
+    JsonSlimParser.Deserialize<Payment>("""{"Amount":7,"ignored":[1,]}"""u8);
+    throw new InvalidOperationException("Expected invalid JSON to fail");
+}
+catch (JsonException)
+{
+    // The ignored array contains a trailing comma.
+}
+
+public readonly record struct Payment([property: JsonRequired] decimal Amount);
+```
+
+For an already buffered document, pass the UTF-8 span directly. For text, pass a string. To retain a whole array, call `JsonSlimParser.Deserialize<Payment[]>(input)` on a fresh stream.
+
+# JsonSlim input and model constraints
+
+- JsonSlim 0.1.0 reads JSON on .NET 10. Use another API for writing JSON, asynchronous reads, a mutable DOM, runtime polymorphism, named enum strings or custom converters.
+- Supply one BOM-free document. Names match case after unescaping. A later duplicate wins and setters can run more than once. Mark mandatory fields with `[JsonRequired]` and validate reference nulls separately. Missing optional constructor arguments can become zero or null.
+- The default maximum nesting depth is 64, including ignored values. Limit incoming bytes separately. Syntax validation of ignored values cannot enforce their business rules.
+- A stream stays open. Enumerate an array once and exhaust it for complete validation. A break can leave malformed trailing input unchecked and the underlying stream positioned beyond the yielded element.
+- Exceptions report offsets in bytes for UTF-8 and UTF-16 code units for text. Text requires transcoding. Streams, selected strings, classes and collections can allocate.
+- The generated parser is internal to the consumer assembly. Wrap it in a public method to share it across assemblies. See the [API guide](https://github.com/israellot/JsonSlim/blob/main/src/JsonSlim/README.md) for constructor selection, supported collections and DataContract behavior.
+
+# Move a hot read from System.Text.Json to JsonSlim
+
+Keep the existing writer and other endpoints. Pick one concrete read, install JsonSlim in its project and import the project's root namespace. Replace `JsonSerializer.Deserialize(bytes, AppContext.Default.Price)` (using your generated context name) with `JsonSlimParser.Deserialize<Price>(bytes)`.
+
+1. Check the wire names. Replace a global camel-case policy with explicit `[JsonPropertyName]` mappings where necessary. JsonSlim does not consume JsonSerializerOptions. Keep converter-dependent contracts on their current reader.
+2. Compare outputs on production-shaped fixtures. Include missing init properties, duplicate keys, explicit null, numeric overflow, escaped names and malformed ignored fields. An omitted init property can retain its initializer. Check exceptions as well as successful values.
+3. For an open generic wrapper, register each otherwise undiscovered root. Place this before type declarations in the consuming assembly, with your own model in scope.
+
+```csharp
+using JsonSlim;
+[assembly: JsonSlimSerializable(typeof(Price))]
+```
+
+Measure both versions before expanding the migration. For the older JsonSkim package, see the [rename instructions](https://github.com/israellot/JsonSlim/blob/main/src/JsonSlim/README.md#migrating-from-jsonskim).
+
+# When can C# deserialize JSON without allocating?
+
+Suppose a catalog response contains reviews, descriptions and prices, but the caller only needs a SKU and a decimal price. There are two separate costs. The reader must recognize valid JSON throughout the document. The application only needs storage for two numbers.
+
+A small value type handles the second cost. JsonSlim generates a reader for that type, matches names against UTF-8 input and validates skipped subtrees without creating review objects. With warmed code, existing bytes and this value result, the measured read can allocate zero managed bytes. Turning the result into a list or decoding a selected string changes that result.
+
+## Compare equal work
+
+In the [public fixtures](https://github.com/israellot/JsonSlim/blob/main/benchmarks/PublicFixtures/README.md), the 78-product batch took 160.8 µs with JsonSlim, 850.9 µs with source-generated System.Text.Json and 321.6 µs with a handwritten Utf8JsonReader loop. JsonSlim allocated 0 B per batch. These are warmed .NET 10.0.3 JIT medians on an Apple M3 Max. The plugin workload retains strings and collections. Its JsonSlim median was 200.3 µs against 537.7 µs for System.Text.Json, with allocations in both.
+
+To repeat the comparison on your service, start with the [required ID example](https://github.com/israellot/JsonSlim/blob/main/docs/quickstart.md). Feed identical bytes to each implementation, return the same fields and check malformed tails. Measure allocations inside the parse loop with BenchmarkDotNet's MemoryDiagnoser. Then include transport and downstream work to see how much time the change saves per request.
+
+For Native AOT, use the [separate published measurements](https://github.com/israellot/JsonSlim/blob/main/benchmarks/PublicFixtures/NativeAOT.md) and repeat on your target. Keep System.Text.Json for features the [generated model](https://github.com/israellot/JsonSlim/blob/main/docs/limitations.md) cannot represent.
